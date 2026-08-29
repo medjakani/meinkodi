@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+
+  "contentUrl": "https://tv.YOURDOMAIN.com/app/",
+  "contentVersion": "2026.08.29-1",
+
+  "minShellVersionCode": 1,
+
+  "keepScreenOn": true,
+  "refreshMinutes": 360,
+
+  "notice": null,
+
+  "buttons": []
+}
