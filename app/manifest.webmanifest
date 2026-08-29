@@ -1,0 +1,11 @@
+{
+  "name": "meinkodi",
+  "short_name": "meinkodi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
+  "icons": []
+}

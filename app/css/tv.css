@@ -1,0 +1,338 @@
+/* ---------------------------------------------------------------------------
+   Layout + widgets.
+
+   Baseline is Chromium ~59 (the Fire OS 6/7 WebView). That rules out:
+     flex `gap`, `clamp()`, `inset`, `:is()`, `aspect-ratio`, `backdrop-filter`.
+   Grid is fine (Chrome 57) but must use `grid-gap`, not the `gap` shorthand.
+   --------------------------------------------------------------------------- */
+
+#stage {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  padding: var(--safe-y) var(--safe-x);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease);
+  /* Burn-in drift is applied here by clock.js via translate(). */
+  will-change: transform, opacity;
+}
+#stage.ready { opacity: 1; }
+
+/* ============================================================ CLOCK ======= */
+
+.clock {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  margin-bottom: var(--s5);
+}
+
+.clock-time {
+  font-size: var(--t-hero);
+  font-weight: var(--w-semi);
+  line-height: .92;
+  letter-spacing: -0.02em;
+  color: var(--ink-hi);
+  /* Tabular figures. Without this the whole line twitches sideways every time
+     a 1 replaces a 0, which is maddening on a screen you only glance at. */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.clock-secs {
+  font-size: var(--t-lg);
+  font-weight: var(--w-med);
+  color: var(--ink-low);
+  /* Set in em of the SECONDS size, and generous: without real separation the
+     eye reads "7:31" + "59" as the single number 73159. */
+  margin-left: .5em;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-meridiem {
+  font-size: var(--t-lg);
+  font-weight: var(--w-semi);
+  color: var(--ink-mid);
+  margin-left: .6em;
+  letter-spacing: .04em;
+}
+.clock-meridiem:empty { margin-left: 0; }   /* 24-hour locales: no dangling gap */
+
+.clock-date {
+  font-size: var(--t-lg);
+  font-weight: var(--w-med);
+  color: var(--ink-mid);
+  margin-top: var(--s3);
+  letter-spacing: .01em;
+}
+
+/* ============================================================= TILES ====== */
+
+.tiles {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  grid-gap: var(--s4);
+  align-content: end;
+  min-height: 0;
+}
+
+.tile {
+  position: relative;                /* so focus scale() paints above siblings */
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--s4);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  transition:
+    -webkit-transform var(--dur) var(--ease),
+    transform var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+.tile-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: baseline;
+  align-items: baseline;
+  margin-bottom: var(--s3);
+}
+.tile-title {
+  font-size: var(--t-sm);
+  font-weight: var(--w-semi);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-low);
+}
+.tile-hint {
+  margin-left: auto;
+  font-size: var(--t-sm);
+  color: var(--ink-low);
+}
+
+/* --- Focus -----------------------------------------------------------------
+   The most important rule in this file. On a TV there is no pointer, so the
+   focus ring is the only thing telling the viewer where they are. Scale +
+   ring + lift, never colour alone: colour fails on a washed-out panel, in a
+   bright room, and for a colour-blind viewer, often all at once. */
+
+[data-focusable] { outline: none; }
+
+/* `.nav-focus` is set by nav.js and is the one that actually matters.
+   CSS :focus stops matching the moment the WebView loses window-level focus —
+   a system dialog, a launcher overlay, or simply the shell forgetting to call
+   requestFocus() — and the highlight silently disappears, leaving a screen
+   that looks frozen. The class survives all of that. :focus is kept alongside
+   it only so the page still behaves in a desktop browser. */
+[data-focusable]:focus,
+[data-focusable].nav-focus {
+  background: var(--bg-2);
+  border-color: rgba(255, 255, 255, .18);
+  -webkit-transform: scale(1.05);
+  transform: scale(1.05);
+  box-shadow:
+    0 0 0 4px  rgba(255, 255, 255, .92),
+    0 0 0 12px rgba(78, 168, 255, .22),
+    0 18px 44px rgba(0, 0, 0, .55);
+  z-index: 2;
+}
+[data-focusable]:focus .tile-title,
+[data-focusable].nav-focus .tile-title { color: var(--ink-mid); }
+
+/* Momentary pressed state. Amazon asks for a visible selected state on OK,
+   distinct from the focus state. */
+[data-focusable].pressed {
+  -webkit-transform: scale(0.99);
+  transform: scale(0.99);
+  transition-duration: 60ms;
+}
+
+/* ======================================================== SPEED TEST ====== */
+
+.speed-body {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+.gauge { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: var(--s4); }
+.gauge svg { display: block; width: 7.4rem; height: 7.4rem; }
+.gauge-track { stroke: var(--bg-3); }
+.gauge-fill  { stroke: var(--accent); transition: stroke-dashoffset 260ms linear, stroke 260ms linear; }
+.gauge.up .gauge-fill { stroke: var(--warm); }
+
+.speed-readout { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+
+.speed-value {
+  font-size: 2.6rem;
+  font-weight: var(--w-semi);
+  line-height: 1;
+  color: var(--ink-hi);
+  font-variant-numeric: tabular-nums;
+}
+.speed-value .unit {
+  font-size: var(--t-lg);
+  font-weight: var(--w-med);
+  color: var(--ink-low);
+  margin-left: .25em;
+}
+.speed-stage {
+  font-size: var(--t-md);
+  color: var(--ink-mid);
+  margin-top: var(--s2);
+  min-height: 1.4em;
+}
+.speed-detail {
+  font-size: var(--t-sm);
+  color: var(--ink-low);
+  margin-top: var(--s1);
+  min-height: 1.4em;
+}
+.speed-detail.error { color: var(--bad); }
+
+.speed-metrics {
+  display: -webkit-flex;
+  display: flex;
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.metric { -webkit-flex: 1 1 0; flex: 1 1 0; }
+.metric-label {
+  font-size: var(--t-sm);
+  color: var(--ink-low);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.metric-value {
+  font-size: var(--t-lg);
+  font-weight: var(--w-semi);
+  color: var(--ink-hi);
+  font-variant-numeric: tabular-nums;
+  margin-top: .1em;
+}
+.metric-value.pending { color: var(--ink-low); }
+
+/* =========================================================== SYSTEM ======= */
+
+.sys-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: baseline;
+  align-items: baseline;
+  margin-bottom: var(--s3);
+}
+.sys-row:last-child { margin-bottom: 0; }
+/* 5.5rem, not more. The label column steals width from the value, and the
+   longest real string here ("412 MB free of 1.5 GB") wraps to two lines the
+   moment the column passes about 6rem — which then overflows the tile. */
+.sys-label { font-size: var(--t-sm); color: var(--ink-low); -webkit-flex: 0 0 5.5rem; flex: 0 0 5.5rem; }
+.sys-value {
+  font-size: var(--t-md);
+  color: var(--ink-hi);
+  font-variant-numeric: tabular-nums;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;              /* let it shrink rather than push the row wider */
+}
+
+.bar {
+  height: .48rem;
+  border-radius: 999px;
+  background: var(--bg-3);
+  overflow: hidden;
+  margin-top: var(--s2);
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  width: 0;
+  transition: width var(--dur-slow) var(--ease), background-color var(--dur) var(--ease);
+}
+.bar-fill.warn { background: var(--warn); }
+.bar-fill.bad  { background: var(--bad); }
+
+.sys-unavailable {
+  font-size: var(--t-sm);
+  color: var(--ink-low);
+  line-height: 1.5;
+}
+
+/* ========================================================== BUTTONS ======= */
+/* Empty in v1. These rules exist now so that adding a button later is a pure
+   data change to config.json, with no CSS to write at that point. */
+
+.actions {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  display: -webkit-flex;
+  display: flex;
+  margin-top: var(--s4);
+}
+.actions:empty { display: none; }   /* v1: collapses cleanly, leaves no ghost gap */
+
+.action {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s3) var(--s4);
+  margin-right: var(--s3);
+  text-align: left;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  position: relative;
+  transition:
+    -webkit-transform var(--dur) var(--ease),
+    transform var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.action-icon { width: 2rem; height: 2rem; margin-right: var(--s3); -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.action-label { font-size: var(--t-md); font-weight: var(--w-semi); color: var(--ink-hi); }
+.action-sub { font-size: var(--t-sm); color: var(--ink-low); margin-top: .1em; }
+
+/* =========================================================== TOAST ======== */
+
+.toast {
+  position: absolute;
+  left: var(--safe-x);
+  bottom: var(--safe-y);
+  max-width: 34rem;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s3) var(--s4);
+  font-size: var(--t-md);
+  color: var(--ink-hi);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .6);
+  opacity: 0;
+  -webkit-transform: translateY(.6rem);
+  transform: translateY(.6rem);
+  transition: opacity var(--dur) var(--ease), -webkit-transform var(--dur) var(--ease), transform var(--dur) var(--ease);
+  pointer-events: none;
+}
+.toast.on { opacity: 1; -webkit-transform: none; transform: none; }
+
+/* =========================================== 720p / low-memory trims ====== */
+/* A 720p stick is also the slowest hardware in the fleet. Drop the expensive
+   multi-layer shadows there rather than dropping frames. */
+@media (max-height: 760px) {
+  [data-focusable]:focus,
+  [data-focusable].nav-focus { box-shadow: 0 0 0 4px rgba(255,255,255,.92), 0 0 0 10px rgba(78,168,255,.22); }
+  .toast { box-shadow: none; }
+}
