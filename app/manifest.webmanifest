@@ -1,6 +1,6 @@
 {
-  "name": "meinkodi",
-  "short_name": "meinkodi",
+  "name": "KD Fireboard",
+  "short_name": "KD Fireboard",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

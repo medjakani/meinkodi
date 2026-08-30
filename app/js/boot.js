@@ -35,6 +35,28 @@
 
   setRootSize();
 
+  /* --- 1b. Brand, from the URL ---------------------------------------------
+     The theme name and display name travel in the content URL (?t= and ?b=),
+     which the shell already knows at load time. Applying them here, in <head>,
+     means the correct palette is in place before the first pixel is drawn.
+
+     Reading them from config.json instead would work, but the viewer would
+     watch the page repaint from one brand's colours into another's. */
+  try {
+    var q = window.location.search || '';
+
+    /* Whitelisted charset: this value goes into an attribute selector, and a
+       remote file should never get to put arbitrary text there. */
+    var t = /[?&]t=([A-Za-z0-9_-]{1,24})/.exec(q);
+    document.documentElement.setAttribute(
+        'data-theme', t ? t[1].toLowerCase() : 'aurora');
+
+    var b = /[?&]b=([^&]{1,40})/.exec(q);
+    if (b) { window.__brand = decodeURIComponent(b[1].replace(/\+/g, ' ')); }
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'aurora');
+  }
+
   /* Recompute from several angles. A WebView can report a stale innerHeight
      during startup, and some hosts resize the viewport without ever firing a
      resize event — in which case the whole layout stays sized for a viewport

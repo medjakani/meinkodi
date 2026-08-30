@@ -11,7 +11,6 @@ and every installed TV picks it up. No APK update, no store review.
 | `config.json` | Read by the APK **first**, on every launch. Controls which page loads, the minimum app version, and the (currently empty) button list. |
 | `app/` | The page the TV actually renders. Button icons, if you add buttons later, go in `app/img/`. |
 | `index.html` | A plain landing page for humans who open the domain in a browser. |
-| `CNAME` | The custom domain. **Keep this** — it is what stops you being locked to GitHub. |
 | `.nojekyll` | Stops GitHub Pages' Jekyll from eating files that start with `_`. |
 
 ## Publishing a change
@@ -32,7 +31,7 @@ GitHub Pages rebuilds in roughly 30–60 seconds.
 ## The escape hatch
 
 `config.json` is fetched from the domain baked into the APK, but `contentUrl` inside it can
-point **anywhere**. If you ever leave GitHub Pages, repoint the DNS for `tv.YOURDOMAIN.com`
+point **anywhere**. If you ever leave GitHub Pages, repoint the DNS for `medjakani.github.io/meinkodi`
 and nothing else has to change. That indirection is the whole reason for the custom domain.
 
 ## Emergency switch

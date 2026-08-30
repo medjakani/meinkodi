@@ -21,6 +21,23 @@
 }
 #stage.ready { opacity: 1; }
 
+/* ========================================================= WORDMARK ====== */
+/* Top-right, quiet. It balances the clock in the opposite corner and makes
+   the screen read as a product rather than a loose widget, without
+   competing with the thing people actually came to look at. */
+
+.wordmark {
+  position: absolute;
+  top: var(--safe-y);
+  right: var(--safe-x);
+  font-size: var(--t-sm);
+  font-weight: var(--w-semi);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-low);
+  white-space: nowrap;
+}
+
 /* ============================================================ CLOCK ======= */
 
 .clock {
@@ -136,12 +153,12 @@
 [data-focusable]:focus,
 [data-focusable].nav-focus {
   background: var(--bg-2);
-  border-color: rgba(255, 255, 255, .18);
+  border-color: rgba(var(--accent-rgb), .30);
   -webkit-transform: scale(1.05);
   transform: scale(1.05);
   box-shadow:
-    0 0 0 4px  rgba(255, 255, 255, .92),
-    0 0 0 12px rgba(78, 168, 255, .22),
+    0 0 0 4px  var(--focus-ring),
+    0 0 0 12px rgba(var(--accent-rgb), .22),
     0 18px 44px rgba(0, 0, 0, .55);
   z-index: 2;
 }
@@ -328,11 +345,48 @@
 }
 .toast.on { opacity: 1; -webkit-transform: none; transform: none; }
 
+/* ============================================== Not a television ========== */
+/* The site is publicly reachable, so somebody will eventually open it on a
+   phone. This is the only real breakpoint in the file and it exists purely so
+   that visit does not look broken. No Fire TV is anywhere near these
+   dimensions (720p is the floor), so none of it can reach the real target. */
+
+@media (max-width: 900px), (max-height: 560px) {
+  html, body { overflow: auto; cursor: auto; }
+
+  #stage { position: static; min-height: 100%; }
+
+  .wordmark {
+    position: static;
+    display: block;
+    text-align: right;
+    margin-bottom: var(--s3);
+  }
+
+  .clock { margin-bottom: var(--s4); }
+  .clock-time { font-size: 3rem; }
+
+  .tiles { grid-template-columns: 1fr; align-content: start; }
+
+  /* Gauge beside readout needs roughly 30rem to breathe; below that the text
+     column collapses to two words per line. Stack it. */
+  .speed-body { display: block; }
+  .gauge { margin-right: 0; margin-bottom: var(--s3); }
+
+  /* Four metrics side by side become four unreadable slivers well before this
+     width; stack them instead. */
+  .speed-metrics { display: block; }
+  .metric { margin-bottom: var(--s2); }
+
+  .actions { display: block; }
+  .action { margin-right: 0; margin-bottom: var(--s2); }
+}
+
 /* =========================================== 720p / low-memory trims ====== */
 /* A 720p stick is also the slowest hardware in the fleet. Drop the expensive
    multi-layer shadows there rather than dropping frames. */
 @media (max-height: 760px) {
   [data-focusable]:focus,
-  [data-focusable].nav-focus { box-shadow: 0 0 0 4px rgba(255,255,255,.92), 0 0 0 10px rgba(78,168,255,.22); }
+  [data-focusable].nav-focus { box-shadow: 0 0 0 4px var(--focus-ring), 0 0 0 10px rgba(var(--accent-rgb), .22); }
   .toast { box-shadow: none; }
 }

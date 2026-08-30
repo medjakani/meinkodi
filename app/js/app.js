@@ -8,9 +8,22 @@
 (function () {
   'use strict';
 
-  /* config.json sits one level above /app/. Relative, so the whole site can be
-     moved to a different host or path without editing a single URL. */
-  var CONFIG_URL = '../config.json';
+  /* Which config file this brand uses.
+     One copy of this page serves several apps; the shell's content URL names
+     the config with ?c=, so `config.json` is KD Fireboard and `config2.json`
+     is Lumen Board. Everything else about the page is shared, which is the
+     whole point — a fix written once lands in both apps.
+
+     Relative, so the site can move host or path without editing a URL.
+     The charset is whitelisted and '..' rejected: this value comes from a URL
+     and must not be able to walk out of the site directory. */
+  var CONFIG_URL = (function () {
+    try {
+      var m = /[?&]c=([A-Za-z0-9._-]{1,40})/.exec(window.location.search || '');
+      if (m && m[1].indexOf('..') === -1) { return '../' + m[1]; }
+    } catch (e) { }
+    return '../config.json';
+  })();
 
   var config = null;
   var contentVersion = null;
@@ -113,6 +126,13 @@
     }
   }
 
+  function setBrand(name) {
+    if (!name) { return; }
+    document.title = name;
+    var el = document.getElementById('wordmark');
+    if (el) { el.textContent = name; }
+  }
+
   /* ----------------------------------------------------------------- config */
 
   function loadConfig() {
@@ -132,6 +152,18 @@
              up without anyone having to restart the app. */
           window.location.reload();
           return cfg;
+        }
+
+        /* Config can override the brand, so a rename needs no new APK. The URL
+           already set it, so this normally changes nothing — it exists so the
+           name is not frozen into the installed app. */
+        if (cfg.appName) { setBrand(cfg.appName); }
+
+        /* A NAMED theme only. Accepting a colour map from a remote file would
+           mean letting that file write arbitrary values into the page's style,
+           and the themes are versioned with the CSS anyway. */
+        if (typeof cfg.theme === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(cfg.theme)) {
+          document.documentElement.setAttribute('data-theme', cfg.theme.toLowerCase());
         }
 
         renderActions(cfg.buttons);
@@ -176,6 +208,10 @@
     var clockHost = document.getElementById('clock');
     var speedHost = document.getElementById('tile-speed');
     var sysHost   = document.getElementById('tile-system');
+
+    /* Brand name, best source first: the URL (known before first paint),
+       then config.json, then the string table as a last resort. */
+    setBrand(window.__brand || window.S['app.name']);
 
     window.Widgets.clock.mount(clockHost, {});
     window.Widgets.speed.mount(speedHost);

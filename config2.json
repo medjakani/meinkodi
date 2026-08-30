@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+
+  "appName": "Lumen Board",
+  "theme": "ember",
+
+  "contentUrl": "https://medjakani.github.io/meinkodi/app/?c=config2.json&t=ember&b=Lumen+Board",
+  "contentVersion": "2026.08.30-1",
+
+  "minShellVersionCode": 1,
+
+  "keepScreenOn": true,
+  "refreshMinutes": 360,
+
+  "notice": null,
+
+  "buttons": []
+}

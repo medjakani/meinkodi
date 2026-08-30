@@ -7,10 +7,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0B0E14">
 <meta name="color-scheme" content="dark">
-<title>meinkodi</title>
+<!-- Fallback only. strings.js is the single source of truth for the name;
+     app.js overwrites this on boot. Change it there, not here. -->
+<title>KD Fireboard</title>
 <link rel="manifest" href="manifest.webmanifest">
 
 <link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/themes.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/tv.css">
 
@@ -23,6 +26,10 @@
 <body>
 
   <div id="stage">
+
+    <!-- Absolutely positioned, so it sits outside the column flow and
+         cannot push the tiles around. Text is set by app.js. -->
+    <div class="wordmark" id="wordmark"></div>
 
     <div class="clock" id="clock"></div>
 

@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
 
-  "contentUrl": "https://tv.YOURDOMAIN.com/app/",
-  "contentVersion": "2026.08.29-1",
+  "appName": "KD Fireboard",
+  "theme": "aurora",
+
+  "contentUrl": "https://medjakani.github.io/meinkodi/app/?t=aurora&b=KD+Fireboard",
+  "contentVersion": "2026.08.30-1",
 
   "minShellVersionCode": 1,
 

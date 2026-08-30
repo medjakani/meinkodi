@@ -12,6 +12,11 @@
 
 window.S = {
 
+  /* The one place the display name lives on the web side. app.js pushes it
+     into the wordmark and the document title, so renaming the app is this
+     line plus strings.xml in the APK. */
+  'app.name':             'KD Fireboard',
+
   /* --- Speed test --------------------------------------------------------- */
   'speed.title':          'Internet speed',
   'speed.hint':           'Press OK to test',

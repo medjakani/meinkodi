@@ -12,12 +12,13 @@
    simply never had a reason to fetch anything.
    --------------------------------------------------------------------------- */
 
-var CACHE = 'meinkodi-2026.08.29-1';
+var CACHE = 'meinkodi-2026.08.30-1';
 
 var PRECACHE = [
   './',
   'index.html',
   'css/tokens.css',
+  'css/themes.css',
   'css/base.css',
   'css/tv.css',
   'js/boot.js',

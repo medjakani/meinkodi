@@ -25,6 +25,16 @@
 
   --accent:     #4EA8FF;
   --accent-dim: #2B6FB5;
+
+  /* The accent again as bare RGB channels. The focus halo needs the accent at
+     22% alpha, and rgba() cannot take a hex custom property — so the channels
+     have to be available separately. color-mix() would be the modern answer;
+     it is Chrome 111+, far past the Fire OS 6/7 baseline. */
+  --accent-rgb: 78, 168, 255;
+
+  /* The focus ring. Near-white on every theme, but warmed per theme so it
+     never reads as a cold sticker pasted onto a warm palette. */
+  --focus-ring: rgba(255, 255, 255, .92);
   --warm:       #FFB454;
   --ok:         #4ADE80;
   --warn:       #FBBF24;
