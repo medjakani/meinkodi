@@ -105,6 +105,10 @@ window.Shell = (function () {
     /* Dormant in v1. Built now so that adding a button later is a config edit
        and never an APK release. */
     openAppstore:   function (pkg) { return call('openAppstore', [pkg]); },
+    /* Safe to expose unconditionally: on an APK built before this method
+       existed the call simply rejects, and the page falls back to navigating
+       to the amzn: URL itself. */
+    openAppstoreAsin: function (asin) { return call('openAppstoreAsin', [asin]); },
     openApp:        function (pkg) { return call('openApp', [pkg]); },
     isAppInstalled: function (pkg) { return call('isAppInstalled', [pkg]); },
 

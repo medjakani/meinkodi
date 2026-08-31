@@ -27,10 +27,18 @@ window.Widgets.clock = (function () {
   var twelveHour = false;
   var driftEnabled = true;
 
+  /* The page's language, not the browser's. A German Fire TV set to English,
+     or a desktop browser previewing the page, would otherwise print an English
+     date under German copy — which is exactly the kind of seam that makes a
+     product look assembled rather than made. */
+  function locale() {
+    return (window.S && window.S.lang) ? window.S.lang : undefined;
+  }
+
   /* Does this locale write 1 PM or 13:00? Asking the platform beats a table. */
   function detect12Hour() {
     try {
-      return /am|pm/i.test(new Date(2020, 0, 1, 13, 0, 0).toLocaleTimeString());
+      return /am|pm/i.test(new Date(2020, 0, 1, 13, 0, 0).toLocaleTimeString(locale()));
     } catch (e) {
       return false;
     }
@@ -40,7 +48,7 @@ window.Widgets.clock = (function () {
 
   function formatDate(d) {
     try {
-      return d.toLocaleDateString(undefined, {
+      return d.toLocaleDateString(locale(), {
         weekday: 'long', day: 'numeric', month: 'long'
       });
     } catch (e) {

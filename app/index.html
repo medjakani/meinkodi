@@ -33,6 +33,10 @@
 
     <div class="clock" id="clock"></div>
 
+    <!-- The offer. Empty and hidden unless config.json carries a `promo`
+         block, so an app without one is completely unaffected. -->
+    <div class="promo" id="promo" style="display:none"></div>
+
     <div class="tiles">
       <!-- data-focusable is what nav.js collects. Anything actionable must
            carry it, or it is unreachable by remote and Amazon will fail it. -->
@@ -43,6 +47,11 @@
     <!-- Empty in v1. .actions:empty collapses it, so the layout reads as
          finished rather than as something with a hole in it. -->
     <div class="actions" id="actions"></div>
+
+    <!-- Fine print sits at the foot of the stage, not inside the promo block:
+         as a wrapped flex child it escaped the promo's box and rendered behind
+         the tiles. -->
+    <div class="promo-legal" id="promo-legal"></div>
 
   </div>
 
@@ -61,6 +70,7 @@
   <script src="js/widgets/clock.js"></script>
   <script src="js/widgets/speed.js"></script>
   <script src="js/widgets/system.js"></script>
+  <script src="js/widgets/promo.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

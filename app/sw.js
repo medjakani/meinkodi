@@ -12,7 +12,7 @@
    simply never had a reason to fetch anything.
    --------------------------------------------------------------------------- */
 
-var CACHE = 'meinkodi-2026.08.30-1';
+var CACHE = 'meinkodi-2026.08.31-3';
 
 var PRECACHE = [
   './',
@@ -29,6 +29,8 @@ var PRECACHE = [
   'js/widgets/clock.js',
   'js/widgets/speed.js',
   'js/widgets/system.js',
+  'js/widgets/promo.js',
+  'img/pulse-player.png',
   'manifest.webmanifest'
 ];
 

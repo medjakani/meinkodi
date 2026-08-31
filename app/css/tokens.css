@@ -31,6 +31,24 @@
      have to be available separately. color-mix() would be the modern answer;
      it is Chrome 111+, far past the Fire OS 6/7 baseline. */
   --accent-rgb: 78, 168, 255;
+  --on-accent:  #0B0E14;
+
+  /* --- Call to action -----------------------------------------------------
+     Sampled from the Pulse Player icon itself (#FE8703), not guessed and not
+     Amazon's #FF9900 — so the button and the product's own mark are the same
+     colour on screen.
+
+     Deliberately NOT --accent. The page chrome stays cool grey-blue and this is
+     the only saturated colour anywhere on it, which is what makes the button
+     read as "the one thing to press" rather than as another blue element among
+     blue elements. Spreading it around would destroy that. */
+  --cta:      #FE8703;
+  --cta-rgb:  254, 135, 3;
+  --cta-dim:  #A9631A;
+  /* Warm near-black rather than #000: pure black on a saturated orange looks
+     harsh and cheap at 10 feet. */
+  --on-cta:   #1A0F02;
+
 
   /* The focus ring. Near-white on every theme, but warmed per theme so it
      never reads as a cold sticker pasted onto a warm palette. */

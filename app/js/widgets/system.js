@@ -50,8 +50,8 @@ window.Widgets.system = (function () {
     return Math.round(bytes / 1e6) + ' MB';
   }
 
-  function row(label, id, extra) {
-    return '<div class="sys-row">' +
+  function row(label, id, extra, cls) {
+    return '<div class="sys-row' + (cls ? ' ' + cls : '') + '">' +
              '<div class="sys-label">' + label + '</div>' +
              '<div class="sys-value" id="' + id + '">' + (extra || '&mdash;') + '</div>' +
            '</div>';
@@ -80,8 +80,11 @@ window.Widgets.system = (function () {
         '<div class="bar"><div class="bar-fill" id="sys-storage-bar"></div></div>' +
       '</div>' +
       row(window.S['sys.memory'], 'sys-memory') +
-      row(window.S['sys.device'], 'sys-device') +
-      row(window.S['sys.system'], 'sys-system');
+      /* Secondary: still rendered and still read from the bridge, but the promo
+         layout hides them. Storage and memory are the two a Fire TV owner
+         actually acts on; model and OS version are curiosities. */
+      row(window.S['sys.device'], 'sys-device', null, 'sys-row--secondary') +
+      row(window.S['sys.system'], 'sys-system', null, 'sys-row--secondary');
 
     load();
   }

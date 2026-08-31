@@ -3,20 +3,24 @@
 
    Load order matters: boot.js, strings.js, bridge.js, nav.js, the widgets, then
    this. Nothing here runs until the DOM is parsed.
+
+   The page waits for config.json before painting. That is deliberate: the
+   language, the theme, the brand name and the whole offer block all come from
+   it, so building first and applying config afterwards would mean the viewer
+   watches the screen rewrite itself. A 3-second watchdog guarantees the wait
+   can never become a hang, and the native splash covers the gap.
    --------------------------------------------------------------------------- */
 
 (function () {
   'use strict';
 
-  /* Which config file this brand uses.
-     One copy of this page serves several apps; the shell's content URL names
-     the config with ?c=, so `config.json` is KD Fireboard and `config2.json`
-     is Lumen Board. Everything else about the page is shared, which is the
-     whole point — a fix written once lands in both apps.
+  /* Which config file this brand uses. One copy of this page serves several
+     apps; the shell's content URL names the config with ?c=, so config.json is
+     KD Fireboard and config2.json is Lumen Board.
 
-     Relative, so the site can move host or path without editing a URL.
-     The charset is whitelisted and '..' rejected: this value comes from a URL
-     and must not be able to walk out of the site directory. */
+     Relative, so the site can move host or path without editing a URL. The
+     charset is whitelisted and '..' rejected: this value comes from a URL and
+     must not be able to walk out of the site directory. */
   var CONFIG_URL = (function () {
     try {
       var m = /[?&]c=([A-Za-z0-9._-]{1,40})/.exec(window.location.search || '');
@@ -25,8 +29,13 @@
     return '../config.json';
   })();
 
-  var config = null;
+  /* How long to wait for config before painting anyway. Long enough for a
+     cached same-origin file on a slow stick, short enough not to feel broken. */
+  var CONFIG_WAIT_MS = 3000;
+
+  var built = false;
   var contentVersion = null;
+  var refreshMinutes = 360;
   var refreshTimer = null;
 
   /* ------------------------------------------------------------------ toast */
@@ -42,9 +51,18 @@
     toastTimer = setTimeout(function () { el.className = 'toast'; }, 5000);
   }
 
+  /* ------------------------------------------------------------------ brand */
+
+  function setBrand(name) {
+    if (!name) { return; }
+    document.title = name;
+    var el = document.getElementById('wordmark');
+    if (el) { el.textContent = name; }
+  }
+
   /* ---------------------------------------------------------------- actions */
-  /* Empty in v1. Every line below already works, so switching a button on is a
-     `buttons` entry in config.json and nothing else. */
+  /* The generic button row. Separate from the promo block: this is for extra
+     links, the promo is the one thing the screen is selling. */
 
   function renderActions(buttons) {
     var host = document.getElementById('actions');
@@ -59,8 +77,6 @@
     for (var i = 0; i < list.length; i++) {
       host.appendChild(buildAction(list[i], i));
     }
-
-    /* Buttons only exist after config lands, which is after Nav.init(). */
     window.Nav.refresh();
   }
 
@@ -84,8 +100,6 @@
 
     var action = spec.action || {};
 
-    /* If the target app is already installed, offer to open it instead of
-       sending the viewer to a store page for something they already have. */
     if (spec.ifInstalled && action.package && window.Shell.present) {
       window.Shell.isAppInstalled(action.package).then(function (installed) {
         if (!installed) { return; }
@@ -122,115 +136,133 @@
       })['catch'](function () {
         toast(window.S.fmt('action.err.notfound', action.package));
       });
-      return;
     }
-  }
-
-  function setBrand(name) {
-    if (!name) { return; }
-    document.title = name;
-    var el = document.getElementById('wordmark');
-    if (el) { el.textContent = name; }
   }
 
   /* ----------------------------------------------------------------- config */
 
-  function loadConfig() {
-    return fetch(CONFIG_URL, { cache: 'no-store' })
-      .then(function (res) {
-        if (!res.ok) { throw new Error('config-http-' + res.status); }
-        return res.json();
-      })
-      .then(function (cfg) {
-        config = cfg;
-
-        /* First read wins; later reads only look for a version change. */
-        if (contentVersion === null) {
-          contentVersion = cfg.contentVersion || '';
-        } else if (cfg.contentVersion && cfg.contentVersion !== contentVersion) {
-          /* A newer page has been published. Reload so long-running TVs pick it
-             up without anyone having to restart the app. */
-          window.location.reload();
-          return cfg;
-        }
-
-        /* Config can override the brand, so a rename needs no new APK. The URL
-           already set it, so this normally changes nothing — it exists so the
-           name is not frozen into the installed app. */
-        if (cfg.appName) { setBrand(cfg.appName); }
-
-        /* A NAMED theme only. Accepting a colour map from a remote file would
-           mean letting that file write arbitrary values into the page's style,
-           and the themes are versioned with the CSS anyway. */
-        if (typeof cfg.theme === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(cfg.theme)) {
-          document.documentElement.setAttribute('data-theme', cfg.theme.toLowerCase());
-        }
-
-        renderActions(cfg.buttons);
-
-        if (window.Shell.present && cfg.keepScreenOn !== undefined) {
-          window.Shell.keepScreenOn(cfg.keepScreenOn)['catch'](function () {});
-        }
-
-        scheduleRefresh(cfg.refreshMinutes);
-        return cfg;
-      })
-      ['catch'](function () {
-        /* No config is survivable: the clock, the speed test and the device
-           panel all work without it. Only the buttons depend on it, and in v1
-           there are none. Retry on the normal schedule. */
-        scheduleRefresh(config && config.refreshMinutes);
-        return null;
-      });
+  function fetchConfig() {
+    return fetch(CONFIG_URL, { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) { throw new Error('config-http-' + res.status); }
+      return res.json();
+    });
   }
 
-  function scheduleRefresh(minutes) {
-    var m = (typeof minutes === 'number' && minutes >= 5) ? minutes : 360;
+  /* Applied on every read, first and subsequent. */
+  function applyLive(cfg) {
+    if (!cfg) { return; }
+
+    if (cfg.appName) { setBrand(cfg.appName); }
+
+    if (typeof cfg.theme === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(cfg.theme)) {
+      document.documentElement.setAttribute('data-theme', cfg.theme.toLowerCase());
+    }
+
+    if (window.Shell.present && cfg.keepScreenOn !== undefined) {
+      window.Shell.keepScreenOn(cfg.keepScreenOn)['catch'](function () { });
+    }
+
+    renderActions(cfg.buttons);
+
+    refreshMinutes = (typeof cfg.refreshMinutes === 'number' && cfg.refreshMinutes >= 5)
+        ? cfg.refreshMinutes : 360;
+    scheduleRefresh();
+  }
+
+  function scheduleRefresh() {
     if (refreshTimer) { clearTimeout(refreshTimer); }
-    refreshTimer = setTimeout(loadConfig, m * 60 * 1000);
+    refreshTimer = setTimeout(function () {
+      fetchConfig().then(function (cfg) {
+        /* A newer page has been published: reload so TVs that have been on for
+           a fortnight pick it up without anyone restarting anything. */
+        if (cfg.contentVersion && contentVersion && cfg.contentVersion !== contentVersion) {
+          window.location.reload();
+          return;
+        }
+        applyLive(cfg);
+      })['catch'](scheduleRefresh);
+    }, refreshMinutes * 60 * 1000);
   }
 
   /* ------------------------------------------------------------ shell hooks */
-  /* The WebView translates the D-pad and OK into arrow keys and Enter on its
-     own, so nav.js sees those directly. Back, Menu and the media transport
-     keys never reach the page, so the shell forwards them here. Return true to
-     say the page consumed the key. */
 
   window.__shellKey = function (name) {
     if (name === 'menu') { return false; }
-    if (name === 'back') { return false; }   // v1 has one screen: let the app exit
+    if (name === 'back') { return false; }   // one screen: let the app exit
     return false;
   };
 
   /* --------------------------------------------------------------- lifecycle */
 
-  function start() {
-    var clockHost = document.getElementById('clock');
-    var speedHost = document.getElementById('tile-speed');
-    var sysHost   = document.getElementById('tile-system');
+  function build(cfg) {
+    if (built) { return; }
+    built = true;
 
-    /* Brand name, best source first: the URL (known before first paint),
-       then config.json, then the string table as a last resort. */
-    setBrand(window.__brand || window.S['app.name']);
+    /* Language first — every widget reads window.S as it mounts. */
+    window.setLang(cfg && cfg.lang);
 
-    window.Widgets.clock.mount(clockHost, {});
-    window.Widgets.speed.mount(speedHost);
-    window.Widgets.system.mount(sysHost);
+    setBrand(window.__brand || (cfg && cfg.appName) || window.S['app.name']);
 
-    /* Navigation before reveal, so the first frame the viewer sees already has
-       a visible focus ring rather than acquiring one a beat later. */
-    window.Nav.init();
+    window.Widgets.clock.mount(document.getElementById('clock'), {});
+    window.Widgets.speed.mount(document.getElementById('tile-speed'));
+    window.Widgets.system.mount(document.getElementById('tile-system'));
 
-    document.getElementById('stage').className = 'ready';
+    var promoHost = document.getElementById('promo');
+    var hasPromo = !!(cfg && cfg.promo && cfg.promo.title);
 
-    /* Tell the shell we painted, so it can cross-fade its splash out. Until
-       this fires the viewer is looking at the native splash, not a white
-       flash — which is the whole point of the handshake. */
-    if (window.Shell.present) {
-      window.Shell.ready()['catch'](function () {});
+    if (hasPromo) {
+      promoHost.style.display = '';
+      window.Widgets.promo.mount(promoHost, cfg.promo);
+      /* Switches the whole page to the offer layout: clock to a header line,
+         speed and device to a footer. See tv.css. */
+      document.getElementById('stage').className = 'has-promo';
     }
 
-    loadConfig();
+    window.Nav.init();
+
+    /* Put the remote on the button, not on a tile. On a television the first
+       OK press is the cheapest conversion there is, and making somebody
+       navigate to the call to action first throws it away. */
+    if (hasPromo) {
+      var cta = document.getElementById('promo-cta');
+      if (cta) { window.Nav.focus(cta); }
+    }
+
+    var stage = document.getElementById('stage');
+    stage.className = (hasPromo ? 'has-promo ' : '') + 'ready';
+
+    /* Tell the shell we painted, so it can cross-fade its splash out. */
+    if (window.Shell.present) {
+      window.Shell.ready()['catch'](function () { });
+    }
+
+    applyLive(cfg);
+  }
+
+  function start() {
+    var done = false;
+
+    fetchConfig().then(function (cfg) {
+      if (done) { return; }
+      done = true;
+      contentVersion = cfg.contentVersion || '';
+      build(cfg);
+    })['catch'](function () {
+      if (done) { return; }
+      done = true;
+      /* No config is survivable: the clock, the speed test and the device panel
+         all work without it. Only the brand and the offer are lost. */
+      build(null);
+      scheduleRefresh();
+    });
+
+    /* Never let a stalled fetch hold the screen black. */
+    setTimeout(function () {
+      if (done) { return; }
+      done = true;
+      build(null);
+      scheduleRefresh();
+    }, CONFIG_WAIT_MS);
   }
 
   if (document.readyState === 'loading') {

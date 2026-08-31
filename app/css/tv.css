@@ -390,3 +390,281 @@
   [data-focusable].nav-focus { box-shadow: 0 0 0 4px var(--focus-ring), 0 0 0 10px rgba(var(--accent-rgb), .22); }
   .toast { box-shadow: none; }
 }
+
+
+
+/* ==========================================================================
+   PROMO LAYOUT
+   Active only when config.json contains a `promo` block; app.js puts
+   `.has-promo` on #stage. Without it the page keeps its original layout, so an
+   app with no promo is untouched by any of this.
+
+   The trade: the clock and the speed test are what make somebody keep the app
+   installed, but they are not what this screen is FOR. They shrink to a header
+   and a footer, and the offer takes the middle.
+
+   The hard constraint is VERTICAL. A 16:9 screen at 720p leaves roughly 640px
+   inside the safe area, and that has to hold a header, an offer, a footer and
+   a legal line. Every size below is chosen against that budget — if you make
+   something bigger here, take the room from somewhere else, or the call to
+   action slides off the bottom of the screen where nobody will ever press it.
+   ========================================================================== */
+
+/* --- clock becomes a header line ---------------------------------------- */
+
+.has-promo .clock {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: baseline;
+  align-items: baseline;
+  margin-bottom: var(--s3);
+}
+.has-promo .clock-time     { font-size: var(--t-xl); letter-spacing: 0; }
+.has-promo .clock-secs     { display: none; }   /* ticking seconds are noise up here */
+.has-promo .clock-meridiem { font-size: var(--t-md); margin-left: .4em; }
+.has-promo .clock-date {
+  font-size: var(--t-md);
+  margin-top: 0;
+  margin-left: var(--s3);
+  color: var(--ink-low);
+}
+
+/* --- the offer ----------------------------------------------------------- */
+
+.promo {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-align-items: center;
+  align-items: center;
+  min-height: 0;          /* so it can give room back rather than overflow */
+}
+
+.promo-main { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
+
+.promo-eyebrow {
+  font-size: var(--t-sm);
+  font-weight: var(--w-semi);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-mid);
+  margin-bottom: var(--s1);
+}
+
+.promo-title {
+  font-size: 2.8rem;
+  font-weight: var(--w-bold);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink-hi);
+}
+
+.promo-subtitle {
+  font-size: var(--t-lg);
+  font-weight: var(--w-med);
+  color: var(--ink-mid);
+  margin-top: var(--s1);
+}
+
+.promo-lead {
+  font-size: var(--t-md);
+  color: var(--ink-hi);
+  line-height: 1.4;
+  margin-top: var(--s1);
+  max-width: 30rem;
+}
+
+/* --- the one action ------------------------------------------------------ */
+
+.promo-cta {
+  display: inline-block;
+  /* s2 not s3: the promo column lands within a few pixels of its vertical
+     budget, and this margin is the cheapest place to buy slack without making
+     any text smaller. */
+  margin-top: var(--s2);
+  padding: var(--s2) var(--s4);
+  font-size: var(--t-lg);
+  font-weight: var(--w-bold);
+  letter-spacing: .01em;
+  color: var(--on-cta);
+  background: var(--cta);
+  border: 0;
+  border-radius: var(--r-md);
+  position: relative;
+  /* A resting bloom, echoing the glow in the Pulse Player mark. Present even
+     unfocused, so the button reads as lit rather than flat — and so the eye
+     lands on it before anything else on the screen. */
+  box-shadow: 0 6px 26px rgba(var(--cta-rgb), .26);
+  transition:
+    -webkit-transform var(--dur) var(--ease),
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+/* The generic focus rule repaints a focused element with the surface colour,
+   which would erase the button's fill and leave a grey rectangle. Restate the
+   fill so the button grows and gains a ring WITHOUT stopping looking like a
+   button. Declared after that rule, so equal specificity resolves here. */
+.promo-cta:focus,
+.promo-cta.nav-focus {
+  background: var(--cta);
+  border-color: transparent;
+  -webkit-transform: scale(1.06);
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 4px  var(--focus-ring),
+    0 0 0 13px rgba(var(--cta-rgb), .30),
+    0 0 52px  rgba(var(--cta-rgb), .45),
+    0 20px 48px rgba(0, 0, 0, .6);
+}
+
+.promo-note {
+  font-size: var(--t-sm);
+  color: var(--ink-mid);
+  margin-top: var(--s1);
+}
+/* Says what pressing OK actually does. One small line, and it removes the
+   hesitation of not knowing where a button on a shared TV will take you. */
+.promo-opens {
+  font-size: var(--t-sm);
+  color: var(--ink-low);
+  margin-top: .2em;
+}
+
+/* --- second column: artwork and benefits --------------------------------- */
+
+.promo-side {
+  -webkit-flex: 0 0 36%;
+  flex: 0 0 36%;
+  margin-left: var(--s5);
+  min-width: 0;
+}
+
+.promo-art { margin-bottom: var(--s2); text-align: center; }
+.promo-art img {
+  max-width: 100%;
+  /* 6.5rem, not larger. The right column has to hold the mark AND three
+     benefit lines inside the same height the left column gets, and the mark is
+     the part that can shrink without losing meaning. */
+  max-height: 6.5rem;
+  /* No border or radius: the artwork is a glowing mark on transparency, and a
+     frame around a glow looks like a mistake. */
+}
+/* Only reached when a configured image fails to load. A play glyph beats a
+   broken-image icon, and beats a hole in the layout that reads as breakage. */
+.promo-art.fallback {
+  min-height: 7rem;
+  border: 2px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-1);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+.promo-art.fallback::after {
+  content: '';
+  width: 0; height: 0;
+  border-left: 2rem solid var(--accent);
+  border-top: 1.25rem solid transparent;
+  border-bottom: 1.25rem solid transparent;
+  margin-left: .4rem;
+}
+
+.promo-bullets { list-style: none; margin: 0; padding: 0; }
+.promo-bullets li {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  font-size: var(--t-md);
+  color: var(--ink-mid);
+  line-height: 1.35;
+  margin-bottom: var(--s2);
+}
+.promo-bullets li:last-child { margin-bottom: 0; }
+.promo-tick {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  width: .55em;
+  height: .55em;
+  border-radius: 999px;
+  background: var(--cta-dim);
+  margin-right: .75em;
+  margin-top: .4em;
+}
+
+/* Full width, below both columns. Fine print, but at the same --t-sm floor as
+   everything else: a disclaimer nobody can read from the sofa is not one. */
+.promo-legal {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  font-size: var(--t-sm);
+  color: var(--ink-low);
+  line-height: 1.35;
+  margin-top: var(--s2);
+}
+.promo-legal:empty { display: none; }
+
+/* --- speed and device shrink into a footer ------------------------------- */
+
+.has-promo .tiles {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  grid-template-columns: 1.25fr 1fr;
+  grid-gap: var(--s3);
+  align-content: start;
+  margin-top: var(--s2);
+}
+.has-promo .tile { padding: var(--s2); }
+.has-promo .tile-head { margin-bottom: var(--s1); }
+
+/* The gauge is the first thing to go: it is 4rem of height for information the
+   number beside it already gives. */
+.has-promo .gauge { display: none; }
+.has-promo .speed-value { font-size: var(--t-lg); }
+.has-promo .speed-value .unit { font-size: var(--t-md); }
+
+/* min-height comes off so these collapse when empty instead of holding open a
+   gap the footer cannot spare. Errors still appear — they simply do not
+   reserve space while nothing is wrong. */
+.has-promo .speed-stage,
+.has-promo .speed-detail { font-size: var(--t-sm); min-height: 0; margin-top: .2em; }
+/* Every pixel taken off the footer is a pixel the offer gets back: the promo
+   is the flexible item, so the two trade directly. */
+.has-promo .speed-metrics { margin-top: var(--s1); padding-top: var(--s1); }
+/* Label and value share a line instead of stacking. Four stacked metrics cost
+   about 40px of a footer that has none to give, and read no better. */
+.has-promo .metric {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: baseline;
+  align-items: baseline;
+}
+.has-promo .metric { padding-right: var(--s2); }
+.has-promo .metric-label { margin-right: .45em; }
+.has-promo .metric-value { font-size: var(--t-sm); margin-top: 0; }
+
+/* The idle blurb is two lines explaining that the test uses real data — worth
+   saying when the speed test is the point of the screen, not when it is a
+   footer. Errors are exempt: those must never be silently hidden. */
+.has-promo .speed-detail { display: none; }
+.has-promo .speed-detail.error { display: block; }
+
+.has-promo .sys-row--secondary { display: none; }
+.has-promo .sys-row { margin-bottom: var(--s1); }
+.has-promo .sys-value { font-size: var(--t-sm); }
+.has-promo .bar { height: .34rem; }
+
+/* --- not a television ---------------------------------------------------- */
+@media (max-width: 900px), (max-height: 560px) {
+  .promo { display: block; }
+  .promo-side { margin-left: 0; margin-top: var(--s3); }
+  .promo-title { font-size: 2.1rem; }
+  .promo-cta { display: block; text-align: center; }
+}
