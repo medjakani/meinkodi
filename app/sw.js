@@ -12,7 +12,13 @@
    simply never had a reason to fetch anything.
    --------------------------------------------------------------------------- */
 
-var CACHE = 'meinkodi-2026.08.31-3';
+/* Both apps are served from the SAME origin (medjakani.github.io), just at
+   different paths — and Cache Storage is keyed by ORIGIN, not by path. The
+   cleanup below used to delete every cache it did not recognise, which meant
+   whichever app activated last wiped the other one's offline cache and broke
+   its no-network clock. Scoping every key to this app fixes it. */
+var APP   = 'fireboard';
+var CACHE = APP + '-2026.10.01-1';
 
 var PRECACHE = [
   './',
@@ -30,6 +36,7 @@ var PRECACHE = [
   'js/widgets/speed.js',
   'js/widgets/system.js',
   'js/widgets/promo.js',
+  'img/kodi-ui.jpg',
   'img/pulse-player.png',
   'manifest.webmanifest'
 ];
@@ -51,7 +58,11 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
-        if (k !== CACHE) { return caches['delete'](k); }
+        /* Only ever delete OUR OWN stale caches. A key belonging to the
+           sibling app on this origin is none of our business. */
+        if (k !== CACHE && k.indexOf(APP + '-') === 0) {
+          return caches['delete'](k);
+        }
         return null;
       }));
     }).then(function () { return self.clients.claim(); })
